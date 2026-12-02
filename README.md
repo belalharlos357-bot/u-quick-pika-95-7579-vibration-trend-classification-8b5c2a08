@@ -8,6 +8,6 @@ Entry for the make.fun competition [u-quick-pika-95-7579-vibration-trend-classif
 
 ## Method
 
-A log-space pipeline (Python 3.13, standard library only): floor/inactive split via sorted log-gap clusters with time-structure and spread tests; rolling-median glitch flagging; restart-transient exclusion; per-kind robust shape profiles (step ramps, rise preslope+u+u², spike bump+step-up) with weekly terms and a guarded two-component mixture offset; component-aware label tests (drift-net Theil-Sen slope, jump concentration, direct step-vs-rise model comparison, confirmation gates, regime veto); onset via primary-component trigger+walkback (step/spike) or a drift-adjusted kink profile (rise).
+v8 distills the v1 rule set into a compact leaders-style classifier (Python standard library only): log-space median smoothing; floor split on the largest sorted-log gap; sustained-window detection via argmax 8-point 0.4-quantile contrast (the 0.4 quantile tracks the lower recurring level); onset walkback with one baseline refinement; guarded spike recovery against the pre-onset upper quartile; step-vs-rise via thirds levels plus a 3-parameter kink grid (step/ramp vs linear/quadratic/sqrt, closed-form least squares) with posterior-median onset; late-onset insufficient-data guard.
 
-Dev score: 100 points, 8/8 cases (kit grade-local, byte-identical on regrade). Synthetic benchmarks (checker-equivalent scoring, 25 cases per label per seed): ~0.69–0.73 pass rate across seeds.
+Dev score: 100 points, 8/8 cases (kit grade-local twice, byte-identical). Synthetic bench (300 cases/seed): seed7 0.530, seed11 0.523, seed23 0.543 vs v1's 0.457/0.450/0.480. Compressed size 1,848.9 B vs v1's 11,002.7 B. Full ablation evidence in NOTE.md.
