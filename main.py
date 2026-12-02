@@ -1,3 +1,5 @@
+# Vibration trend classifier v11: log-space floor split, double median smoothing,
+# sustained-window scan, rule-C detector, 9-basis grid fit, posterior-median rise onset.
 import os,json
 from math import log,exp
 L=len;S=sorted;R=range
@@ -8,7 +10,7 @@ def W(t,s,l,i):
  while i and s[i-1]>l:i-=1
  while i<L(t)-1 and s[i]<=l:i+=1
  return(t[i-1]+t[i])/2 if i else t[0]
-def RC(t,s,a,B,g):
+def RC(t,s,a,B,g):  # rule-C: short elevated tail (2-7 pts, <9 d) means insufficient data
  f=B+max(.1,1.3*g);m=L(t);i=m-1;rs=m;dp=0
  while i>=0:
   if a[i]>f:rs=i;i-=1
