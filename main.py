@@ -1,248 +1,226 @@
-import os,json
-from math import log,exp
-from bisect import bisect_left as BL
-from itertools import accumulate as AC
-L=len
-S=sorted
-R=range
-Q=lambda a,p=.5:S(a)[int(p*L(a))]
-LB='insufficient_data no_change sustained_rise step_stable spike_recovery'.split()
-INS=(0,None)
-E9=9e18
-lg=lambda x:log(max(x,1e-12))
-def W(t,s,lv,i):
- while i and s[i-1]>lv:
-  i-=1
- while i<L(t)-1 and s[i]<=lv:
-  i+=1
- return(t[i-1]+t[i])/2 if i else t[0]
-def PM(pf,q,k):
- e0=min(pf.values())
- g2=max(e0/(q-6),1e-9)
- ws=[(tau,exp(-(pf[tau]-e0)/(k*g2)))for tau in S(pf)]
- tot=sum((w for _,w in ws))
- ac=0
- for j,(tau,w)in enumerate(ws):
-  ac+=w
-  if ac>=tot/2:
-   return tau if j==0 else tau-(tau-ws[j-1][0])*(ac-tot/2)/w
- return ws[-1][0]
-def PW(pf,q,span):
- if not pf:
-  return .0
- e0=min(pf.values())
- g2=max(e0/(q-6),1e-9)
- near=[tau for tau,v in pf.items()if v<e0+4*g2]
- return(max(near)-min(near))/span if near else .0
-def RC(t,s,a,B):
- m=L(t)
- ev=Q(a[-3:])
- if ev-B<=.18:
-  return 0
- thr=B+max(.1,.4*(ev-B))
- rs=m-1
- while rs>0 and a[rs]>thr:
-  rs-=1
- if rs>=m-1:
-  return 0
- cnt=sum((a[j]>thr for j in R(rs+1,m)))
- if cnt<2 or cnt>5 or m-1-rs-cnt>2:
-  return 0
- if t[-1]-(t[rs]+t[rs+1])/2>=7:
-  return 0
- return ev-Q(s[:rs+1],.9)>.1
-def G(t,a,t0,tl):
- m=L(t)
- t2=[x*x for x in t]
- P=[[0,*AC(v)]for v in([1]*m,t,t2,[x*y for x,y in zip(t,t2)],[x*x for x in t2],a,[x*y for x,y in zip(t,a)],[x*y for x,y in zip(t2,a)],[y*y for y in a])]
- Sv=P[5][m]
- cv=max(P[8][m]-Sv*Sv/m,1e-9)
- def F(sb,sbb,sby):
-  cb=sbb-sb*sb/m
-  cv2=sby-sb*Sv/m
-  return(max(cv-cv2*cv2/cb,1e-9),cv2/cb)if cb>0 and cv2>0 else(None,0)
- se=ke=pe=E9
- st=pt=None
- pa=0
- pf={}
- sf={}
- pp={}
- km=[E9]*3
- kt=[None]*3
- ka=[0]*3
- ac_=0
- pfb=[{},{},{}]
- for c in R(0,m,max(1,m//480)):
-  tau=t[c]
-  if tau-t0<10 or tl-tau<14:
-   continue
-  D=tl-tau
-  n,St,Stt,St3,St4,Sy,Sty,St2y=[P[k][m]-P[k][c]for k in R(8)]
-  u=tau*tau
-  m1=St-tau*n
-  m2=Stt-2*tau*St+u*n
-  m3=St3-3*tau*Stt+3*u*St-tau*u*n
-  m4=St4-4*tau*St3+6*u*Stt-4*tau*u*St+u*u*n
-  y1=Sty-tau*Sy
-  y2=St2y-2*tau*Sty+u*Sy
+import json,os
+from math import exp,log
+from bisect import bisect_left as bl
+from itertools import accumulate as acm
+LB=['insufficient_data','no_change','sustained_rise','step_stable','spike_recovery']
+def qq(v,p=.5):
+ return sorted(v)[int(p*len(v))]
+def lg(x):
+ return log(max(x,1e-12))
+def wk(tt,yy,lv,ii):
+ while ii and yy[ii-1]>lv:ii-=1
+ while ii<len(tt)-1 and yy[ii]<=lv:ii+=1
+ return (tt[ii-1]+tt[ii])/2 if ii else tt[0]
+def pm(mp,nn,kk):
+ e0=min(mp.values());g2=max(e0/(nn-6),1e-9)
+ wl=[(tu,exp(-(mp[tu]-e0)/(kk*g2))) for tu in sorted(mp)]
+ sm=sum(w for _,w in wl);cu=0
+ for j,(tu,w) in enumerate(wl):
+  cu+=w
+  if cu>=sm/2:return tu if j==0 else tu-(tu-wl[j-1][0])*(cu-sm/2)/w
+ return wl[-1][0]
+def pw(mp,nn,spn):
+ if not mp:return 0.0
+ e0=min(mp.values());g2=max(e0/(nn-6),1e-9)
+ nr=[tu for tu,v in mp.items() if v<e0+4*g2]
+ return (max(nr)-min(nr))/spn if nr else 0.0
+def rg(tt,yy,bs):
+ mm=len(tt);ev=qq(yy[-3:])
+ if ev-bs<=.18:return 0
+ ht=bs+max(.1,.4*(ev-bs));rs=mm-1
+ while rs>0 and yy[rs]>ht:rs-=1
+ if rs>=mm-1:return 0
+ cn=sum(yy[j]>ht for j in range(rs+1,mm))
+ if cn<2 or cn>5 or (mm-1-rs)-cn>2:return 0
+ if tt[-1]-(tt[rs]+tt[rs+1])/2>=7:return 0
+ return ev-qq(yy[:rs+1],.9)>.1
+def gp(tt,yy,t0,tl):
+ mm=len(tt);t2=[x*x for x in tt]
+ P=[[0,*acm(v)] for v in ([1]*mm,tt,t2,[x*y for x,y in zip(tt,t2)],[x*x for x in t2],yy,[x*y for x,y in zip(tt,yy)],[x*y for x,y in zip(t2,yy)],[y*y for y in yy])]
+ sv=P[5][mm];nv=max(P[8][mm]-sv*sv/mm,1e-9)
+ def ff(sb,sbb,sby):
+  cb=sbb-sb*sb/mm;c2=sby-sb*sv/mm
+  return (max(nv-c2*c2/cb,1e-9),c2/cb) if cb>0 and c2>0 else (None,0)
+ vs=vk=vp=9e18;w0=w2=None;ap=0
+ kp={};sp={};xp={};kv=[9e18]*3;ku=[None]*3;am=[0]*3;kb=[{},{},{}]
+ for c in range(0,mm,max(1,mm//480)):
+  tu=tt[c]
+  if tu-t0<10 or tl-tu<14:continue
+  D=tl-tu
+  n,St,Stt,St3,St4,Sy,Sty,St2y=[P[k][mm]-P[k][c] for k in range(8)]
+  u=tu*tu
+  m1=St-tu*n
+  m2=Stt-2*tu*St+u*n
+  m3=St3-3*tu*Stt+3*u*St-tu*u*n
+  m4=St4-4*tu*St3+6*u*Stt-4*tu*u*St+u*u*n
+  y1=Sty-tu*Sy;y2=St2y-2*tu*Sty+u*Sy
   sb=sbb=sby=0
-  ix=[c,BL(t,tau+5),BL(t,tau+12),BL(t,tau+57.9),m]
-  for(al,be),i2,j2 in zip([(0,.2),(1,0),(11/9,-1/54),(.15,0)],ix,ix[1:]):
+  ix=[c,bl(tt,tu+5),bl(tt,tu+12),bl(tt,tu+57.9),mm]
+  for (al,be),i2,j2 in zip([(0,.2),(1,0),(11/9,-1/54),(.15,0)],ix,ix[1:]):
    if j2>i2:
-    n2,St2,Stt2,Sy2,Sty2=[P[k][j2]-P[k][i2]for k in(0,1,2,5,6)]
-    d1=St2-tau*n2
-    d2=Stt2-2*tau*St2+u*n2
+    n2,St2,Stt2,Sy2,Sty2=[P[k][j2]-P[k][i2] for k in (0,1,2,5,6)]
+    d1=St2-tu*n2;d2=Stt2-2*tu*St2+u*n2
     sb+=al*n2+be*d1
     sbb+=al*al*n2+2*al*be*d1+be*be*d2
-    sby+=al*Sy2+be*(Sty2-tau*Sy2)
-  cs=[(0,F(n,n,Sy),0),(1,F(m1,m2,y1),0),(1,F(m2,m4,y2),1),(1,F(2*m1/D-m2/D/D,4*m2/D/D-4*m3/D**3+m4/D**4,2*y1/D-y2/D/D),2),(2,F(sb,sbb,sby),0)]
-  for f,(s1,amp),aux in cs:
-   if s1 is None:
-    continue
+    sby+=al*Sy2+be*(Sty2-tu*Sy2)
+  cs=[(0,ff(n,n,Sy),0),(1,ff(m1,m2,y1),0),(1,ff(m2,m4,y2),1),(1,ff(2*m1/D-m2/D/D,4*m2/D/D-4*m3/D**3+m4/D**4,2*y1/D-y2/D/D),2),(2,ff(sb,sbb,sby),0)]
+  for f,(s1,amp),ax in cs:
+   if s1 is None:continue
    if f==0:
-    if s1<se:
-     se=s1
-     st=tau
-     ac_=amp
-    sf[tau]=min(s1,sf.get(tau,E9))
+    if s1<vs:vs=s1;w0=tu
+    sp[tu]=min(s1,sp.get(tu,9e18))
    elif f==1:
-    ke=min(ke,s1)
-    pf[tau]=min(s1,pf.get(tau,E9))
-    pfb[aux][tau]=min(s1,pfb[aux].get(tau,E9))
-    if s1<km[aux]:
-     km[aux]=s1
-     kt[aux]=tau
-     ka[aux]=amp
+    vk=min(vk,s1);kp[tu]=min(s1,kp.get(tu,9e18));kb[ax][tu]=min(s1,kb[ax].get(tu,9e18))
+    if s1<kv[ax]:kv[ax]=s1;ku[ax]=tu;am[ax]=amp
    else:
-    if s1<pe:
-     pe=s1
-     pt=tau
-     pa=amp
-    pp[tau]=min(s1,pp.get(tau,E9))
- return(se,ke,pe,st,pt,pa,pf,sf,pp,km,kt,ka,ac_,m,cv,pfb)
-def FE(t,a):
- m=L(t)
- a=[Q(a[max(0,i-1):i+2])for i in R(m)]
- s=a
- t0=t[0]
- tl=t[-1]
- g=max(.02,Q([abs(b-c)for b,c in zip(a,a[1:])])/.954)
- th=max(.13,.85*g)
- B=Q(s[:m//3],.4)
- F=G(t,a,t0,tl)
- se,ke,pe,st,pt,pa,pf,sf,pp,km,kt,ka,ac_,q,nul,pfb=F
- mn=min(se,ke)
- span=max(tl-t0,1)
- ktau=kt[0]or(min(pf,key=pf.get)if pf else None)
- tau=(st,ktau,pt)[[se,ke,pe].index(min(se,ke,pe))]
- ci=min(max(BL(t,tau),1),m-1)if tau is not None else m//2
- Pv=Q(s[max(0,ci-9):],.9)
- e=Pv-B
- o=W(t,s,B+.15*e,ci)
- np_=BL(t,o)
- if np_>=4:
-  B=Q(s[:np_],.4)
-  e=Pv-B
- pr=s[:np_]
- U=Q(pr,.75)if pr else B
- e2=Pv-U
- E=Q(s[-8:])
- e2c=max(e2,.01)
- mi=ci+(m-ci)//2
- mid=Q(s[max(0,mi-3):mi+3])
- wpf=PW(pf,q,span)
- wsf=PW(sf,q,span)
- wpp=PW(pp,q,span)
- earlyfrac=sum((1 for x in s[ci:ci+15]if x>U+.5*e2))/max(L(s[ci:ci+15]),1)
- X=[(o-t0)/span,e,(pt-t0)/span if pt else 0,(se-ke)/nul,lg(pe/nul),lg(km[0]/km[2]),lg(ke/nul),lg(pe/mn),lg(se/nul),pa/g,(E-U)/e2c,np_/m,lg(km[1]/min(km[0],km[2])),(st-t0)/span if st else 0,lg(pe/ke),lg(ke/se),earlyfrac,(E-Q(pr,.9))/th if pr else 0,(Q(s[-10:],.3)-B)/max(e,.01),lg(km[1]/km[2]),(mid-U)/e2c,e2/g,(E-mid)/e2c,(Q(s[-6:])-mid)/e2c,ka[2]/g]
- return(X,(F,t,s,B,g,o,np_,U,e2,ci,(wpf,wsf,wpp)))
-def PACK(ctx):
- F,t,s,B,g,o,np_,U,e2,ci,wids=ctx
- se,ke,pe,st,pt,pa,pf,sf,pp,km,kt,ka,ac_,q,nul,pfb=F
- t0=t[0]
- tl=t[-1]
- def PMO(d,k):
-  return PM(d,q,k)if d else o
- pmr=PMO(pf,14)
- pmr6=PMO(pf,6)
- pmr30=PMO(pf,30)
- pms=PMO(sf,9)
- pmk=PMO(pp,3)
- pmk8=PMO(pp,8)
- tk=kt[0]if kt[0]is not None else pmr
- td=kt[1]if kt[1]is not None else pmr
- ts=kt[2]if kt[2]is not None else pmr
- kmin=min(km)
- g2v=max(kmin/(q-6),1e-9)
- wts=[exp(-(km[i]-kmin)/(8*g2v))for i in R(3)]
- ma=sum((w*x for w,x in zip(wts,(tk,td,ts))))/sum(wts)
- wk=[W(t,s,U+f*e2,ci)for f in(.1,.2,.35,.5)]
- pm1=PMO(pfb[1],10)if pfb[1]else pmr
- cxk=tk+.2*e2/ka[0]if ka[0]>1e-9 else tk
- cxk=min(max(cxk,t0),tl)
+    if s1<vp:vp=s1;w2=tu;ap=amp
+    xp[tu]=min(s1,xp.get(tu,9e18))
+ return vs,vk,vp,w0,w2,ap,kp,sp,xp,kv,ku,am,mm,nv,kb
+def xf(tt,yy):
+ mm=len(tt);yy=[qq(yy[max(0,i-1):i+2]) for i in range(mm)];t0=tt[0];tl=tt[-1]
+ sg=max(.02,qq([abs(b-c) for b,c in zip(yy,yy[1:])])/.954)
+ ht=max(.13,.85*sg)
+ bs=qq(yy[:mm//3],.4)
+ vs,vk,vp,w0,w2,ap,kp,sp,xp,kv,ku,am,nn,nv,kb=gp(tt,yy,t0,tl)
+ vm=min(vs,vk);spn=max(tl-t0,1)
+ ku0=ku[0] or (min(kp,key=kp.get) if kp else None)
+ sel=(w0,ku0,w2)[[vs,vk,vp].index(min(vs,vk,vp))]
+ c0=min(max(bl(tt,sel),1),mm-1) if sel is not None else mm//2
+ pv=qq(yy[max(0,c0-9):],.9);d0=pv-bs
+ ow=wk(tt,yy,bs+.15*d0,c0);np0=bl(tt,ow)
+ if np0>=4:bs=qq(yy[:np0],.4);d0=pv-bs
+ pre=yy[:np0];up=qq(pre,.75) if pre else bs;d2=pv-up;ee=qq(yy[-8:])
+ d2c=max(d2,.01)
+ im=c0+(mm-c0)//2
+ md=qq(yy[max(0,im-3):im+3])
+ ef=sum(1 for x in yy[c0:c0+15] if x>up+.5*d2)/max(len(yy[c0:c0+15]),1)
+ ws=pw(sp,nn,spn)
+ xv=[(ow-t0)/spn,d0,((w2-t0)/spn if w2 else 0),(vs-vk)/nv,lg(vp/nv),lg(kv[0]/kv[2]),lg(vk/nv),lg(vp/vm),lg(vs/nv),ap/sg,(ee-up)/d2c,np0/mm,lg(kv[1]/min(kv[0],kv[2])),((w0-t0)/spn if w0 else 0),lg(vp/vk),lg(vk/vs),ef,((ee-qq(pre,.9))/ht if pre else 0),(qq(yy[-10:],.3)-bs)/max(d0,.01),lg(kv[1]/kv[2]),(md-up)/d2c,d2/sg,(ee-md)/d2c,(qq(yy[-6:])-md)/d2c,am[2]/sg]
+ return xv,yy,bs,(kp,sp,xp,kb,kv,ku,am,nn,tt,yy,ow,up,d2,c0,ws,w0,t0,tl)
+def pkf(stt):
+ kp,sp,xp,kb,kv,ku,am,nn,tt,yy,ow,up,d2,c0,ws,w0,t0,tl=stt
+ def pmo(d,k):return pm(d,nn,k) if d else ow
+ r1=pmo(kp,14);r6=pmo(kp,6);r30=pmo(kp,30)
+ rS=pmo(sp,9);rK=pmo(xp,3);rK8=pmo(xp,8)
+ u0=ku[0] if ku[0] is not None else r1
+ u1=ku[1] if ku[1] is not None else r1
+ u2=ku[2] if ku[2] is not None else r1
+ kmn=min(kv);g2v=max(kmn/(nn-6),1e-9)
+ wts=[exp(-(kv[i]-kmn)/(8*g2v)) for i in range(3)]
+ ma=sum(w*x for w,x in zip(wts,(u0,u1,u2)))/sum(wts)
+ w2=wk(tt,yy,up+.2*d2,c0);w3=wk(tt,yy,up+.35*d2,c0)
+ pm1=pmo(kb[1],10) if kb[1] else r1
+ cx=u0+.2*d2/am[0] if am[0]>1e-9 else u0
+ cx=min(max(cx,t0),tl)
  wt={}
- for b in R(3):
-  for tau2,v in pfb[b].items():
-   wt[tau2]=wt.get(tau2,0)+exp(-(v-kmin)/(8*g2v))
- tot=sum(wt.values())
- ac=0
- pmix=pmr
- for tau2 in S(wt):
-  ac+=wt[tau2]
-  if ac>=tot/2:
-   pmix=tau2
-   break
- pk=[pmk-wk[1],wk[2]-pmr,ma-pmr,cxk-pmr,pmr,o-pmr,pm1,pmix,pmr6,pmr30,pms,pmk8,td,ts,st or o,wk[1],pmr6-pmr,ts-tk,wids[1]]
- return(pk,(pmr,pms,pmk,wk[1]))
-TR=(7,-.086,(9,6.54,(1,.38,1,(2,.2,1,4)),(2,.56,(4,-.51,(1,0,4,(7,-.37,4,(15,2,4,1))),(2,.196,1,(1,.228,1,4))),(17,3,(1,0,1,(13,.63,4,3)),3))),(24,6.855,(1,.3386,1,(4,-.1326,(2,.54,(4,-.26925,4,(1,.712,1,4)),(6,-.4,(18,.5217,3,2),1)),1)),(3,.0147,(7,.277,(2,.5225,(14,-.07,4,(6,-.2209,(10,.8133,4,3),1)),(5,.045,(6,-.2346,2,1),3)),(15,.02,(5,.098,2,3),3)),(8,-.3,(3,0,2,(22,.07,(0,.83,(5,.2511,2,(13,.58576,2,3)),0),2)),(1,.4692,1,(19,-.0222,0,2))))))
-C2=((0,.5960359999999999,(0,.28773,(36,75.87,(29,29.4574,(20,.4811,-4.8,-8.37),-2.62),(0,.2229,-13.88,-7.7)),(27,5.186,(0,.48755,(28,28.685,(32,21.794,-2.8,-1),(0,.40323,-15,-3.2)),(5,-.03415,-.12,-1.25)),(37,52.11,(26,35.769,-6.4,-13),.7))),(31,38.778,(30,21.356,(0,.6854,(27,-.11,3.1,(27,6.76,.25,-2.5)),4.2),-2.5),(0,.6758,(21,12.5777,(42,7.135,(38,72.02,5.4,17.5),2),2),(29,58.608,(28,13.745,(34,53.059,5,9.6),5),(33,106.26,(28,17.349,13.8,8.6),13.3))))),(26,18.482,(8,-2.064,-1.12,(31,30.998,.5,(11,.59,(4,-.6694,2.8,4.6),.75))),(32,28.438,(35,58.06,(16,.41,(5,-.016,1.4,-1.8),(25,-.0075,.75,-10.5)),-4.4),(3,.13728,(14,.3375,(10,.84381,-1.25,1.5),(30,31.802,(1,1.7242,(4,-1.15858,-.75,-2.13),-5.7),-11.75)),(12,.23089,(12,-.0239,(0,.7058,(16,.06,6.75,4.38),-.6),-4.5),2.25)))))
-C3=((0,.2163,-6,(3,-.07119,2.25,(39,59.77,(41,.0166,4.1,(23,.04376,3.1,4.5)),(26,17.177,(3,-.0111,4,6.5),5.5)))),(26,32.5634,(25,19.2,(11,.50421,(3,-.024832,(2,.37494,-1.5,0),1.62),-1),-1.37),.5))
-C4=((0,.2128,(40,15.17,(43,.281,(25,15.89,-5.62,-12.5),-14.4),-1),(2,.2416,(25,-10.477,-8,.75),(25,-1.876,1,(9,18.27,-.75,.25)))),(2,.24328,-1.63,(0,.5414,0,4.4)))
-def CR(nd,x):
- if type(nd)==tuple and len(nd)==2:
-  return CR(nd[0],x)+CR(nd[1],x)
- while type(nd)==tuple:
-  nd=nd[2]if x[nd[0]]<nd[1]else nd[3]
- return nd
-def BA(T,V):
- y=[log(v)if v>0 else-30.0 for v in V]
- n=L(y)
- z=S(y)
- k=max(R(3,n-5),key=lambda i:z[i+1]-z[i])if n>8 else-1
- sp=z[k+1]-z[k]>.9 and(z[k+1]+z[-1]-z[0]-z[k])/2>1.7
- kept=[i for i in R(n)if y[i]>z[k]]if sp else R(n)
+ for b in range(3):
+  for tu2,v in kb[b].items():wt[tu2]=wt.get(tu2,0)+exp(-(v-kmn)/(8*g2v))
+ sm=sum(wt.values());cu=0;mix=r1
+ for tu2 in sorted(wt):
+  cu+=wt[tu2]
+  if cu>=sm/2:mix=tu2;break
+ pkv=[rK-w2,w3-r1,ma-r1,cx-r1,r1,ow-r1,pm1,mix,r6,r30,rS,rK8,u1,u2,w0 or ow,w2,r6-r1,u2-u0,ws]
+ return pkv,(r1+(ow-r1)/4,(rS+w2)/2,(w2+rK)/2)
+def prep(T,V):
+ y=[log(v) if v>0 else -30.0 for v in V];n=len(y);z=sorted(y)
+ k=max(range(3,n-5),key=lambda i:z[i+1]-z[i]) if n>8 else -1
+ sp=z[k+1]-z[k]>.9 and (z[k+1]+z[-1]-z[0]-z[k])/2>1.7
+ kept=[i for i in range(n) if y[i]>z[k]] if sp else range(n)
  if sp:
-  rem=[i for i in R(n)if y[i]<=z[k]]
-  tk=min((T[i]for i in kept))
-  pre=[i for i in rem if T[i]<tk]
-  if L(pre)>=6 and T[pre[-1]]-T[pre[0]]>=10 and(max((T[i]for i in kept))-tk>=14)and(L(kept)>=7)and(Q([y[i]for i in kept])-Q([y[i]for i in rem])<2.2):
-   kept=R(n)
- return zip(*[(T[i],y[i])for i in kept])
+  rem=[i for i in range(n) if y[i]<=z[k]]
+  tk=min(T[i] for i in kept);pre=[i for i in rem if T[i]<tk]
+  if len(pre)>=6 and T[pre[-1]]-T[pre[0]]>=10 and max(T[i] for i in kept)-tk>=14 and len(kept)>=7 and qq([y[i] for i in kept])-qq([y[i] for i in rem])<2.2:kept=range(n)
+ return zip(*[(T[i],y[i]) for i in kept])
+def cev(nd,z):
+ if type(nd)==tuple and len(nd)==2:return cev(nd[0],z)+cev(nd[1],z)
+ while type(nd)==tuple:nd=nd[2] if z[nd[0]]<nd[1] else nd[3]
+ return nd
+TR=(7,-.086,
+ (9,6.54,
+  (1,.38,1,(2,.2,1,4)),
+  (2,.56,
+   (4,-.51,
+    (1,0,4,(7,-.37,4,(15,2,4,1))),
+    (2,.196,1,(1,.228,1,4))),
+   (17,3,(1,0,1,(13,.63,4,3)),3))),
+ (24,6.855,
+  (1,.3386,1,
+   (4,-.1326,
+    (2,.54,
+     (4,-.26925,4,(1,.712,1,4)),
+     (6,-.4,(18,.5217,3,2),1)),
+    1)),
+  (3,.0147,
+   (7,.277,
+    (2,.5225,
+     (14,-.07,4,(6,-.2209,(10,.8133,4,3),1)),
+     (5,.045,(6,-.2346,2,1),3)),
+    (15,.02,(5,.098,2,3),3)),
+   (8,-.3,
+    (3,0,2,(22,.07,(0,.83,(5,.2511,2,(13,.58576,2,3)),0),2)),
+    (1,.4692,1,(19,-.0222,0,2))))))
+K2=((0,.5960359999999999,
+  (0,.28773,
+   (36,75.87,
+    (29,29.4574,(20,.4811,-4.8,-8.37),-2.62),
+    (0,.2229,-13.88,-7.7)),
+   (27,5.186,
+    (0,.48755,
+     (28,28.685,(32,21.794,-2.8,-1),(0,.40323,-15,-3.2)),
+     (5,-.03415,-.12,-1.25)),
+    (37,52.11,(26,35.769,-6.4,-13),.7))),
+  (31,38.778,
+   (30,21.356,
+    (0,.6854,(27,-.11,3.1,(27,6.76,.25,-2.5)),4.2),
+    -2.5),
+   (0,.6758,
+    (21,12.5777,(42,7.135,(38,72.02,5.4,17.5),2),2),
+    (29,58.608,
+     (28,13.745,(34,53.059,5,9.6),5),
+     (33,106.26,(28,17.349,13.8,8.6),13.3))))),
+ (26,18.482,
+  (8,-2.064,-1.12,
+   (31,30.998,.5,(11,.59,(4,-.6694,2.8,4.6),.75))),
+  (32,28.438,
+   (35,58.06,
+    (16,.41,(5,-.016,1.4,-1.8),(25,-.0075,.75,-10.5)),
+    -4.4),
+   (3,.13728,
+    (14,.3375,
+     (10,.84381,-1.25,1.5),
+     (30,31.802,(1,1.7242,(4,-1.15858,-.75,-2.13),-5.7),-11.75)),
+    (12,.23089,(12,-.0239,(0,.7058,(16,.06,6.75,4.38),-.6),-4.5),2.25)))))
+K3=((0,.2163,-6,
+  (3,-.07119,2.25,
+   (39,59.77,
+    (41,.0166,4.1,(23,.04376,3.1,4.5)),
+    (26,17.177,(3,-.0111,4,6.5),5.5)))),
+ (26,32.5634,
+  (25,19.2,
+   (11,.50421,(3,-.024832,(2,.37494,-1.5,0),1.62),-1),
+   -1.37),
+  .5))
+K4=((0,.2128,
+  (40,15.17,(43,.281,(25,15.89,-5.62,-12.5),-14.4),-1),
+  (2,.2416,(25,-10.477,-8,.75),(25,-1.876,1,(9,18.27,-.75,.25)))),
+ (2,.24328,-1.63,(0,.5414,0,4.4)))
 def C(T,V):
- t,a=BA(T,V)
- if L(t)<15 or t[-1]-t[0]<14:
-  return INS
- X,ctx=FE(t,a)
- if RC(ctx[1],ctx[2],ctx[2],ctx[3]):
-  return INS
- pk,aux=PACK(ctx)
- Z=X+pk
+ tt,yy=prep(T,V)
+ if len(tt)<15 or tt[-1]-tt[0]<14:return 0,None
+ xv,ys,bs,stt=xf(tt,yy)
+ if rg(tt,ys,bs):return 0,None
+ pkv,bases=pkf(stt)
+ z=xv+pkv
  nd=TR
- while type(nd)==tuple:
-  nd=nd[2]if X[nd[0]]<nd[1]else nd[3]
- pmr,pms,pmk,wk1=aux
- o=ctx[5]
- if nd==2:
-  return(nd,pmr+(o-pmr)/4-CR(C2,Z))
- if nd==3:
-  return(nd,(pms+wk1)/2-CR(C3,Z))
- if nd==4:
-  return(nd,(wk1+pmk)/2-CR(C4,Z))
- return(nd,None)
-I=os.getenv('MAKEFUN_INPUT_DIR','/input')
-O=os.getenv('MAKEFUN_OUTPUT_DIR','/output')
-os.makedirs(O,exist_ok=True)
-for f in os.listdir(I):
- d=json.load(open(I+'/'+f))
- k,o=C(d['timestamps'],d['values'])
- json.dump({'label':LB[k],'onset_time':o},open(O+'/'+f[:-3]+'.out','w'))
+ while type(nd)==tuple:nd=nd[2] if xv[nd[0]]<nd[1] else nd[3]
+ if nd==2:return nd,bases[0]-cev(K2,z)
+ if nd==3:return nd,bases[1]-cev(K3,z)
+ if nd==4:return nd,bases[2]-cev(K4,z)
+ return nd,None
+din=os.environ.get('MAKEFUN_INPUT_DIR','/input')
+dout=os.environ.get('MAKEFUN_OUTPUT_DIR','/output')
+os.makedirs(dout,exist_ok=True)
+for fn in os.listdir(din):
+ with open(din+'/'+fn) as fh:dd=json.load(fh)
+ kk,oo=C(dd['timestamps'],dd['values'])
+ with open(dout+'/'+fn[:-3]+'.out','w') as fh:json.dump({'label':LB[kk],'onset_time':oo},fh)
